@@ -190,44 +190,92 @@ curl -X POST http://localhost:5000/api/bookings \
 
 ---
 
-## 8. Deploy
+## 8. Deploy gratis (tanpa kartu kredit)
 
-### Opsi A — Railway (paling mudah, gratis untuk tugas)
+Target: aplikasi dapat link publik, jalan 24 jam, **laptop tidak perlu menyala**.
 
-**Langkah 1: buat database PostgreSQL gratis**
-1. Buka <https://neon.com> → daftar → **New Project**.
-2. Setelah selesai, salin **Connection String** (bentuknya `postgresql://user:pass@host/db?sslmode=require`).
+### Opsi A — Vercel (paling pas kalau frontend sudah di Vercel)
 
-**Langkah 2: deploy aplikasi**
-1. Push folder ini ke GitHub (repo baru).
-2. Buka <https://railway.app> → login dengan GitHub → **New Project** → **Deploy from GitHub repo** → pilih repo tadi.
-3. Klik service yang muncul → tab **Variables** → tambahkan:
+Repo ini sudah punya `api/[...path].js` + `vercel.json`, jadi backend Express ikut jalan sebagai **Serverless Function** di domain Vercel yang sama. Tidak perlu hosting backend terpisah — hanya butuh database.
 
-   | Name | Value |
+1. Buat database PostgreSQL gratis di <https://neon.com> (langkahnya ada di bawah) → salin connection string yang bertulis **Pooled connection**.
+2. Buka dashboard Vercel → project kamu → **Settings** → **Environment Variables** → tambahkan:
+
+   | Key | Value |
    |---|---|
-   | `DATABASE_URL` | connection string dari Neon |
-   | `ADMIN_PIN` | PIN admin pilihanmu, misal `246810` |
+   | `DATABASE_URL` | connection string Neon (yang pooled) |
+   | `ADMIN_PIN` | PIN admin, misal `246810` |
    | `NODE_ENV` | `production` |
-   | `GROQ_API_KEY` | (opsional) API key Groq |
+   | `DB_SSL` | `true` |
 
-4. Tab **Settings** → **Build Command**: `npm install --include=dev && npm run build`
-   (pakai `--include=dev` supaya Vite & Tailwind tetap terpasang saat build)
-5. **Start Command**: `npm start`
-6. Buka tab **Settings** → **Networking** → **Generate Domain**.
-7. Selesai. Buka domain tersebut, aplikasi langsung jalan.
+3. Buka tab **Deployments** → klik **⋯** pada deployment terakhir → **Redeploy**.
+   (Environment Variable baru hanya terbaca setelah redeploy.)
+4. Cek `https://domain-vercel-kamu/api/health` → harus muncul `{"status":"ok","database":"connected"}`.
+5. Buka halamannya → katalog lapangan sekarang terisi.
 
-### Opsi B — Render
+> Tanpa `DATABASE_URL`, halaman tetap tampil tapi katalog kosong (persis seperti sekarang).
 
-1. Push ke GitHub.
-2. <https://render.com> → **New** → **Web Service** → pilih repo.
-3. Isi:
+---
+
+### Opsi B — Render (backend terpisah dari frontend)
+
+Pakai opsi ini kalau frontend dan backend ingin dipisah.
+
+### Langkah 0 — push ke GitHub
+
+```bash
+git add .
+git commit -m "Siap deploy"
+git push
+```
+
+Kalau repo belum ada: buat repo kosong baru di <https://github.com/new> (jangan centang README), lalu ikuti perintah `git remote add origin ...` yang muncul.
+
+### Langkah 1 — Database PostgreSQL gratis (Neon)
+
+1. Buka <https://neon.com> → **Sign up** (bisa pakai akun Google/GitHub).
+2. **Create project** → nama bebas → **Create**.
+3. Di dashboard, cari kotak **Connection string**, pilih yang berawalan `postgresql://` lalu **Copy**.
+   Bentuknya: `postgresql://user:password@ep-xxx.aws.neon.tech/neondb?sslmode=require`
+4. Simpan teks itu, nanti ditempel di Render.
+
+### Langkah 2 — Deploy aplikasi (Render)
+
+1. Buka <https://render.com> → **Get Started** → login **GitHub**.
+2. Klik **New +** → **Web Service** → pilih repo SportaSync-mu.
+3. Isi form:
+   - **Name**: `sportasync` (bebas)
+   - **Language**: `Node`
+   - **Branch**: `main`
    - **Build Command**: `npm install --include=dev && npm run build`
    - **Start Command**: `npm start`
-   - **Environment**: Node
-4. Tab **Environment** → tambahkan `DATABASE_URL`, `ADMIN_PIN`, `NODE_ENV=production`.
-5. **Create Web Service**.
+   - **Instance Type**: `Free`
+4. Scroll ke **Environment Variables** → **Add Environment Variable**, isi 4 baris ini:
 
-### Opsi C — Docker / VPS
+   | Key | Value |
+   |---|---|
+   | `DATABASE_URL` | tempel connection string Neon tadi |
+   | `ADMIN_PIN` | PIN admin pilihanmu, misal `246810` |
+   | `NODE_ENV` | `production` |
+   | `DB_SSL` | `true` |
+
+   (opsional) `GROQ_API_KEY` kalau ingin Asisten AI memakai model AI sungguhan.
+
+5. Klik **Create Web Service** → tunggu build 2–4 menit.
+6. Kalau status jadi **Live**, link-nya ada di atas: `https://sportasync-xxxx.onrender.com`
+
+> Sudah ada file `render.yaml` di repo. Kalau mau lebih cepat: Render → **New +** → **Blueprint** → pilih repo → semua setting di atas terisi otomatis, kamu tinggal mengisi `DATABASE_URL` dan `ADMIN_PIN`.
+
+### Catatan penting paket gratis Render
+
+- Service gratis **tidur** setelah ±15 menit tanpa kunjungan. Kunjungan pertama setelah tidur butuh **30–60 detik** untuk bangun. Ini normal, bukan error.
+- Database **wajib** PostgreSQL (`DATABASE_URL`). Jangan pakai SQLite di hosting — file-nya hilang setiap restart.
+
+### Opsi lain
+
+**Railway** — <https://railway.app> → login GitHub → **New Project** → **Deploy from GitHub repo** → Variables (`DATABASE_URL`, `ADMIN_PIN`, `NODE_ENV=production`) → Settings: Build `npm install --include=dev && npm run build`, Start `npm start` → Networking → **Generate Domain**.
+
+**Docker / VPS**
 
 ```bash
 docker build -t sportasync .
@@ -244,6 +292,7 @@ docker run -p 5000:5000 \
 2. Buka `https://domain-kamu/` → halaman beranda tampil.
 3. Coba pesan satu lapangan.
 4. Buka `https://domain-kamu/#admin` → masukkan `ADMIN_PIN`.
+5. Buka link yang sama dari HP → tampilan sudah responsif.
 
 ---
 

@@ -109,11 +109,27 @@ app.use((err, req, res, next) => {
 /* ---------------- Start ---------------- */
 let server;
 
+// Database cloud (Neon/Supabase) kadang "bangun" dulu saat koneksi pertama,
+// jadi coba beberapa kali sebelum menyerah — supaya deploy tidak langsung gagal.
+async function connectWithRetry(attempts = 6, delayMs = 5000) {
+  for (let i = 1; i <= attempts; i++) {
+    try {
+      await connectDatabase();
+      return;
+    } catch (err) {
+      console.error(`[db] percobaan ${i}/${attempts} gagal: ${err.message}`);
+      if (i === attempts) throw err;
+      console.log(`[db] mencoba lagi dalam ${delayMs / 1000} detik...`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+}
+
 async function start() {
   checkConfig();
 
   try {
-    await connectDatabase();
+    await connectWithRetry();
   } catch (err) {
     console.error('\n[FATAL] Gagal terhubung ke database:', err.message);
     console.error('Periksa DATABASE_URL / DB_HOST / DB_USER / DB_PASSWORD / DB_SSL di file .env.\n');
