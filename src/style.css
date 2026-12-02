@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom CSS pendukung SportaSync */
+html {
+  scroll-behavior: smooth;
+}
+
+@keyframes floaty {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes fadeup {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.floaty {
+  animation: floaty 5s ease-in-out infinite;
+}
+
+.floaty-2 {
+  animation: floaty 6s ease-in-out infinite reverse;
+}
+
+.fadeup {
+  animation: fadeup 0.5s ease both;
+}
+
+#chat-messages::-webkit-scrollbar {
+  width: 6px;
+}
+
+#chat-messages::-webkit-scrollbar-thumb {
+  background: #d4d4d8;
+  border-radius: 99px;
+}
+
+nav::-webkit-scrollbar {
+  display: none;
+}
+
+details summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Hormati preferensi pengguna yang mengurangi animasi */
+@media (prefers-reduced-motion: reduce) {
+  .floaty,
+  .floaty-2,
+  .fadeup {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
